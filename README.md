@@ -62,8 +62,8 @@ tim:
     cpus: "0.5"
     mem_limit: "512M"
 ```
-- Create a directory called `config/auth-layer` and add `env-config.js` under it with your values for authentication layer
-- In `docker-compose.yml` add/Modify authentication layer container to be the following
+- Create a directory called `config/auth-layer` and add `env-config.js` under it with your values for authentication layer (For development purposes only)
+- In `docker-compose.yml` add/Modify authentication layer container to be the following (For development purposes only)
 ```
 services:
   authentication-layer:
