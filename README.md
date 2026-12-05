@@ -13,10 +13,74 @@
 - Navigate to TIM and build the image `docker build -t tim .`
 - Clone [Cron Manager](https://github.com/buerokratt/CronManager.git)
 - Navigate to Cron Manager dev branch and build the image `docker build -t cron-manager .`
+- Clone [Authentication Layer](https://github.com/buerokratt/Authentication-layer)
+- build authentication layer image `docker build -f Dockerfile.dev -t authentication-layer .`
 - Running locally need to set ENV variable REACT_APP_LOCAL to true (default).
 - Navigate to current repo and run `docker compose up -d`
 
 - Go to <https://localhost:3001>
+
+### Authentication developement setup
+
+- Clone [Gov SSO](https://github.com/buerokratt/GovSSO-Mock) and checkout `master` branch
+- Navigate to `config/clients.json` and replace the files content with the following
+```
+[
+  {
+    "client_id": "tim-local",
+    "backchannel_logout_uri": "http://localhost:8085/oauth2/back-channel-logout/govsso",
+    "redirect_uris": ["http://localhost:8085/authenticate"],
+    "post_logout_redirect_uris": ["http://localhost:8085/"]
+  }
+]
+
+```
+- Navigate to `confing/users.json` and replace the first user `sub` value with `EE30303039914` and then run `docker compose up -d` command
+- Navigate to your current working repository and add the add/replace your tim container in `docker-compose.yml`
+
+```
+tim:
+    container_name: tim
+    image: tim
+    depends_on:
+      - tim-postgresql
+    environment:
+      - SECURITY_ALLOWLIST_JWT=ruuter-private,ruuter-public,data-mapper,resql,tim,tim-postgresql,chat-widget,authentication-layer,127.0.0.1,::1
+      - JWT_INTEGRATION_SIGNATURE_KEY_STORE_PASSWORD=defaultpassword
+      - SECURITY_OAUTH2_GOVSSO_ENABLED=true
+      - AUTH_SUCCESS_REDIRECT_WHITELIST=http://localhost:3001.*,http://localhost:3004.*,http://localhost:8085.*
+      - JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStore=/govsso-truststore.p12 -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=PKCS12
+    volumes:
+      - ../GovSSO-Mock/config/tls/client/client.localhost.truststore.p12:/govsso-truststore.p12:ro
+    ports:
+      - 8085:8085
+    networks:
+      - bykstack
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "govsso-mock.localhost:host-gateway"
+    cpus: "0.5"
+    mem_limit: "512M"
+```
+- Create a directory called `config/auth-layer` and add `env-config.js` under it with your values for authentication layer
+- In `docker-compose.yml` add/Modify authentication layer container to be the following
+```
+services:
+  authentication-layer:
+    container_name: authentication-layer
+    image: authentication-layer
+    ports:
+      - 3004:3004
+    volumes:
+      - ./config/auth-layer/env-config.js:/app/public/env-config.js:ro
+```
+- Make sure `auth/tara` endpoint is present and all its required resql queries are present (For development purposes only)
+- Run `docker compose up -d` in your current working repository
+
+### Logging in and using GUI
+
+1. Open <http://localhost:3004/et/login>.
+2. Click on log in and authenticate
 
 ### Database setup
 
@@ -64,18 +128,6 @@ Currently, Header and Main Navigation used as external components, they are defi
  "@buerokrat-ria/header": "^0.0.1"
  "@buerokrat-ria/menu": "^0.0.1"
  "@buerokrat-ria/styles": "^0.0.1"
-```
-
-### TIM
-
-- if you are running `Locally` then you need to curl the login request or run it on postman first to create and store the cookie in TIM and then on the browser create the cookie manully in the browser with name `customJwtCookie` and the value return from the curl
-  the curl request is as follows:
-
-```
-curl -X POST -H "Content-Type: application/json" -d '{
-  "login": "EE30303039914",
-  "password": "OK"
-}' http://localhost:8080/analytics/auth/login
 ```
 
 ### Kubernetes deployment
