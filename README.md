@@ -45,7 +45,7 @@ tim:
     depends_on:
       - tim-postgresql
     environment:
-      - SECURITY_ALLOWLIST_JWT=ruuter,data-mapper,resql,tim,tim-postgresql,chat-widget,authentication-layer,127.0.0.1,::1
+      - SECURITY_ALLOWLIST_JWT=ruuter,resql,tim,tim-postgresql,authentication-layer,127.0.0.1,::1
       - JWT_INTEGRATION_SIGNATURE_KEY_STORE_PASSWORD=defaultpassword
       - SECURITY_OAUTH2_GOVSSO_ENABLED=true
       - AUTH_SUCCESS_REDIRECT_WHITELIST=http://localhost:3001.*,http://localhost:3004.*,http://localhost:8085.*
